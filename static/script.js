@@ -1,7 +1,6 @@
 (async () => {
   const page = document.body.dataset.page || '';
   const STORAGE_KEY = 'exhibit_signature';
-  let serverSession = null;
 
   function formatTime(date) {
     return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
@@ -29,155 +28,37 @@
     }
   }
 
-  function setServerSessionData(session) {
-    serverSession = session || null;
-  }
-
-  function getServerSessionData() {
-    return serverSession;
-  }
-
-  async function fetchServerSession() {
-    try {
-      const res = await fetch('/session/resume');
-      if (!res.ok) return null;
-      const json = await res.json();
-      if (!json.ok) return null;
-      setServerSessionData(json.session);
-      return json.session;
-    } catch (err) {
-      return null;
-    }
-  }
-
-  function restoreClientStateFromServer() {
-    const session = getServerSessionData();
-    if (!session) return;
-    if (session.signature_data && !loadSignature()) {
-      saveSignature(session.signature_data);
-    }
-    if (session.quiz_answers && !sessionStorage.getItem('exhibit_quiz')) {
-      try {
-        sessionStorage.setItem('exhibit_quiz', JSON.stringify(session.quiz_answers));
-      } catch (e) { /* ignore */ }
-    }
-  }
-
   // Clear local progress keys
   function clearLocalProgress() {
     try {
       sessionStorage.removeItem(STORAGE_KEY);
       sessionStorage.removeItem('exhibit_quiz');
-      sessionStorage.removeItem('progress_last_reset');
     } catch (e) {
       console.warn('Could not clear session storage', e);
     }
   }
 
   function setLastPage(name) {
-    if (serverSession) {
-      serverSession.last_page = name;
-    }
+    // no history tracking: every session starts fresh from the first step
   }
 
-  // send a minimal update to server-side session storage
   async function persistSessionState() {
-    const payload = {
-      last_page: serverSession?.last_page || null,
-      signature_present: !!loadSignature(),
-      signature_data: loadSignature() || null,
-    };
-    const q = sessionStorage.getItem('exhibit_quiz');
-    if (q) {
-      try { payload.quiz_answers = JSON.parse(q); } catch (e) { payload.quiz_answers = null; }
-    }
-    try {
-      await fetch('/session/update', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-    } catch (e) { /* ignore */ }
+    return Promise.resolve();
   }
 
-  // attach restart button and check server reset/force state
-  async function globalStatusCheck() {
-    // if URL provides a resume code (sid or short) try to claim it
-    try {
-      const params = new URLSearchParams(window.location.search);
-      const resume = params.get('resume') || params.get('sid');
-      if (resume) {
-        // attempt to claim as full sid or try to find full match by scanning sessions isn't available client-side
-        const claimRes = await fetch('/session/claim?sid=' + encodeURIComponent(resume));
-        if (claimRes.ok) {
-          const js = await claimRes.json();
-          setServerSessionData(js.session);
-          restoreClientStateFromServer();
-          if (js.session && js.session.last_page && page === 'sign') {
-            window.location.href = '/' + js.session.last_page;
-            return;
-          }
-        }
-      }
-
-      // initialize or fetch server session id (creates cookie if missing)
-      try {
-        await fetch('/session/init');
-      } catch (e) {}
-
-      const sdata = await fetchServerSession();
-      restoreClientStateFromServer();
-      if (sdata && sdata.last_page && page === 'sign') {
-        window.location.href = '/' + sdata.last_page;
-        return;
-      }
-    } catch (e) { /* ignore */ }
-
+  function setupRestartButton() {
     const restartBtn = document.getElementById('restartBtn');
-    const showResume = document.getElementById('showResume');
-    if (showResume) {
-      showResume.addEventListener('click', async () => {
-        try {
-          const r = await fetch('/session/resume');
-          if (!r.ok) throw new Error('no session');
-          const j = await r.json();
-          if (j.ok && j.session_id) {
-            alert('Resume code: ' + j.session_id.slice(0,8));
-            return;
-          }
-        } catch (e) {
-          alert('Could not get resume code');
-        }
-      });
-    }
-    if (restartBtn) {
-      restartBtn.addEventListener('click', () => {
-        clearLocalProgress();
-        window.location.href = '/sign';
-      });
-    }
-
-    try {
-      const res = await fetch('/status');
-      if (!res.ok) return;
-      const data = await res.json();
-      const serverLast = data.last_reset || null;
-      const stored = sessionStorage.getItem('progress_last_reset') || null;
-      if (serverLast && serverLast !== stored) {
-        // admin reset happened — clear local progress and bounce to start
-        clearLocalProgress();
-        sessionStorage.setItem('progress_last_reset', serverLast);
-        if (page !== 'sign') {
-          window.location.href = '/sign';
-          return;
-        }
-      } else if (serverLast && !stored) {
-        sessionStorage.setItem('progress_last_reset', serverLast);
-      }
-    } catch (err) {
-      // ignore network errors here
-    }
+    if (!restartBtn) return;
+    restartBtn.addEventListener('click', () => {
+      clearLocalProgress();
+      window.location.href = '/sign';
+    });
   }
 
-  await globalStatusCheck();
+  setupRestartButton();
 
   if (page === 'sign') {
+    clearLocalProgress();
     setTodayDate();
 
     const canvas = document.getElementById('sigCanvas');
@@ -522,7 +403,7 @@
       });
     }
 
-    // prefill answers and resume at next unanswered
+    // prefill the quiz page from the current answer state, but do not preserve prior flow history
     const stored = sessionStorage.getItem('exhibit_quiz');
     if (stored) {
       try {
@@ -536,7 +417,6 @@
         });
       } catch (e) { /* ignore */ }
     }
-    // resume at first unanswered
     let startIdx = 0;
     for (let i = 0; i < quizGroups.length; i++) {
       if (!quizGroups[i].some(input => input.checked)) { startIdx = i; break; }
@@ -592,19 +472,14 @@
     const photoStatus = document.getElementById('photoStatus');
     if (!photoUpload || !photoText || !photoThumb || !submitPhotoBtn || !photoForm || !photoStatus) return;
 
-    // if quiz answers are missing and no force-unlock, redirect back to quiz
+    // if quiz answers are missing, go back to the quiz step
     let quizAnswersRaw = sessionStorage.getItem('exhibit_quiz') || '';
     if (!quizAnswersRaw) {
-      const serverSession = getServerSessionData() || await fetchServerSession();
-      restoreClientStateFromServer();
-      quizAnswersRaw = sessionStorage.getItem('exhibit_quiz') || '';
-      if (!quizAnswersRaw && (!serverSession || !serverSession.quiz_answers)) {
-        fetch('/status').then(r => r.ok ? r.json() : null).then(data => {
-          if (!data || !data.force_unlock) {
-            window.location.href = '/bonus';
-          }
-        }).catch(() => { window.location.href = '/bonus'; });
-      }
+      fetch('/status').then(r => r.ok ? r.json() : null).then(data => {
+        if (!data || !data.force_unlock) {
+          window.location.href = '/bonus';
+        }
+      }).catch(() => { window.location.href = '/bonus'; });
     }
 
     let selectedFile = null;

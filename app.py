@@ -3,7 +3,6 @@ import os
 import smtplib
 from email.message import EmailMessage
 from datetime import datetime, timedelta
-import uuid
 
 from flask import Flask, render_template, request, jsonify, redirect, url_for
 
@@ -43,7 +42,7 @@ app.config["MAX_CONTENT_LENGTH"] = MAX_CONTENT_LENGTH_MB * 1024 * 1024
 
 def ensure_progress_file():
     if not os.path.exists(PROGRESS_FILE):
-        write_progress({"entries": [], "force_unlock": False, "last_reset": None, "sessions": {}})
+        write_progress({"entries": [], "force_unlock": False, "last_reset": None})
 
 
 def read_progress():
@@ -57,43 +56,10 @@ def write_progress(data):
         json.dump(data, f, indent=2)
 
 
-def resolve_session_id(sid):
-    session = read_session(sid)
-    if session:
-        return sid, session
-    if sid and len(sid) < 32:
-        data = read_progress()
-        sessions = data.get("sessions", {})
-        matches = [(key, value) for key, value in sessions.items() if key.startswith(sid)]
-        if len(matches) == 1:
-            return matches[0]
-    return None, None
-
-
-def resolve_session_from_cookie():
-    sid = request.cookies.get('participant_id')
-    if not sid:
-        return None
-    _, session = resolve_session_id(sid)
-    return session
-
-
 def log_progress(entry):
     data = read_progress()
     data.setdefault("entries", []).append(entry)
     write_progress(data)
-
-
-def write_session(session_id, payload):
-    data = read_progress()
-    data.setdefault("sessions", {})
-    data["sessions"][session_id] = payload
-    write_progress(data)
-
-
-def read_session(session_id):
-    data = read_progress()
-    return data.get("sessions", {}).get(session_id)
 
 
 def is_admin_authorized():
@@ -109,24 +75,11 @@ def admin_auth_error():
 
 @app.route("/")
 def index():
-    sid = request.args.get('sid') or request.args.get('resume')
-    if sid:
-        resolved_sid, session_data = resolve_session_id(sid)
-        if session_data:
-            resp = redirect(url_for(session_data.get('last_page') or 'sign'))
-            resp.set_cookie('participant_id', resolved_sid, max_age=60 * 60 * 24 * 365 * 5)
-            return resp
-    session_data = resolve_session_from_cookie()
-    if session_data and session_data.get('last_page'):
-        return redirect(url_for(session_data['last_page']))
     return redirect(url_for("sign"))
 
 
 @app.route("/sign")
 def sign():
-    session_data = resolve_session_from_cookie()
-    if session_data and session_data.get('last_page') and session_data['last_page'] != 'sign':
-        return redirect(url_for(session_data['last_page']))
     return render_template("sign.html")
 
 
@@ -167,73 +120,6 @@ def public_status():
     })
 
 
-@app.route('/session/init', methods=['GET'])
-def session_init():
-    # create or return a session id and set a persistent cookie
-    sid = request.cookies.get('participant_id')
-    if not sid:
-        sid = uuid.uuid4().hex
-    resp = jsonify({"session_id": sid, "code": sid[:8]})
-    # set cookie for 5 years
-    resp.set_cookie('participant_id', sid, max_age=60 * 60 * 24 * 365 * 5)
-    return resp
-
-
-@app.route('/session/update', methods=['POST'])
-def session_update():
-    data = request.get_json(silent=True) or {}
-    sid = request.cookies.get('participant_id') or data.get('session_id')
-    if not sid:
-        return jsonify({"ok": False, "error": "no session id"}), 400
-    # store only non-sensitive data: last_page, quiz_answers (mapping), timestamp
-    payload = read_session(sid) or {}
-    if data.get('signature_data'):
-        payload['signature_data'] = data.get('signature_data')
-    payload.update({
-        'last_page': data.get('last_page') or payload.get('last_page'),
-        'quiz_answers': data.get('quiz_answers') or payload.get('quiz_answers'),
-        'signature_present': bool(data.get('signature_present', payload.get('signature_present', False))),
-        'updated_at': datetime.utcnow().isoformat() + 'Z'
-    })
-    write_session(sid, payload)
-    return jsonify({"ok": True, "session": payload})
-
-
-@app.route('/session/<sid>', methods=['GET'])
-def session_get(sid):
-    s = read_session(sid)
-    if not s:
-        return jsonify({}), 404
-    return jsonify(s)
-
-
-@app.route('/session/resume', methods=['GET'])
-def session_resume():
-    session_state = resolve_session_from_cookie()
-    if not session_state:
-        return jsonify({"ok": False, "error": "no active session"}), 404
-    sid = request.cookies.get('participant_id')
-    return jsonify({"ok": True, "session_id": sid, "session": session_state})
-
-
-@app.route('/session/claim', methods=['POST', 'GET'])
-def session_claim():
-    # Set the participant cookie to an existing session id (resume)
-    sid = request.values.get('sid') or (request.get_json(silent=True) or {}).get('sid')
-    if not sid:
-        return jsonify({"ok": False, "error": "missing sid"}), 400
-    s = read_session(sid)
-    if not s and len(sid) < 32:
-        data = read_progress()
-        sessions = data.get("sessions", {})
-        matches = [(key, value) for key, value in sessions.items() if key.startswith(sid)]
-        if len(matches) == 1:
-            sid, s = matches[0]
-    if not s:
-        return jsonify({"ok": False, "error": "unknown session"}), 404
-    resp = jsonify({"ok": True, "session_id": sid, "session": s})
-    resp.set_cookie('participant_id', sid, max_age=60 * 60 * 24 * 365 * 5)
-    return resp
 
 
 @app.route("/admin")
