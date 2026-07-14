@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Exhibit of the Heart — A Binding Agreement</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Lora:ital,wght@0,400;0,500;1,400&family=Caveat:wght@500;700&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="deskbg">
+  <div class="paper" id="paper">
+
+    <!-- STAGE 0 — SIGN -->
+    <section class="stage stage-sign active" id="stage-sign" aria-label="Signature required">
+      <p class="doc-stamp">CASE NO. 001 — FILED {{ '' }}<span id="today-date"></span></p>
+      <h1 class="doc-title">This Document Is<br>Not Yet Valid</h1>
+      <p class="doc-sub">No terms are visible. No name is required.<br>Only your mark, below the line.</p>
+
+      <div class="sig-wrap">
+        <canvas id="sigCanvas" width="600" height="220" aria-label="Signature pad"></canvas>
+        <div class="sig-line"><span>×</span></div>
+        <button class="clear-btn" id="clearSig" type="button">clear</button>
+      </div>
+
+      <button class="btn btn-primary" id="submitSig" type="button" disabled>Seal it</button>
+      <p class="hint">draw anything — a scribble, your initials, your whole name. it just has to be yours.</p>
+    </section>
+
+    <!-- STAGE 1 — CONTRACT REVEAL -->
+    <section class="stage stage-contract" id="stage-contract" aria-label="Contract text">
+      <div class="seal" id="waxSeal" aria-hidden="true">SEALED</div>
+      <p class="eyebrow">EXHIBIT A — TERMS NOW REVEALED</p>
+      <h2 class="doc-title small">The Binding & Slightly<br>Ridiculous Agreement</h2>
+
+      <div class="contract-body" id="contractBody"><!-- typewriter fills this --></div>
+
+      <button class="btn btn-primary reveal-next" id="toBonus" type="button" style="display:none;">I accept these terms →</button>
+    </section>
+
+    <!-- STAGE 2 — BONUS ROUND -->
+    <section class="stage stage-bonus" id="stage-bonus" aria-label="Before the reveal">
+      <p class="eyebrow">EXHIBIT B — CONSIDERATION REQUIRED</p>
+      <h2 class="doc-title small">One Last Formality<br>Before the Unveiling</h2>
+      <p class="doc-sub">Okay, here's the truth — it's a caricature. Fair warning: I'm not an artist, so control your expectations a little 🫣😅. If you want to actually see it, there's one small thing to fill out below first.</p>
+      <div class="unlock-info">
+        <p class="field-note" id="unlockInfo">Reveal unlocks at <strong id="unlockTimeText"></strong>. <span id="unlockCountdown"></span></p>
+      </div>
+
+      <form id="bonusForm">
+        <div class="field-block">
+          <label class="field-label">Photographic evidence</label>
+          <p class="field-note">3 images: two selfies plus one screenshot of the reel preview. If everything checks out, the reveal can unlock earlier.</p>
+          <label class="upload-drop" id="uploadDrop">
+            <input type="file" id="photos" name="photos" accept="image/*" multiple hidden>
+            <span id="uploadText">tap to choose 3 photos</span>
+          </label>
+          <div class="thumb-grid" id="thumbGrid"></div>
+        </div>
+
+        <div class="field-block">
+          <label class="field-label">Night quiz + dares</label>
+          <div class="quiz-q">
+            <p>1. Pick your late-night mood:</p>
+            <div class="quiz-opts" data-q="1">
+              <label><input type="radio" name="q1" value="mischief"> mischievous</label>
+              <label><input type="radio" name="q1" value="flirty"> flirty</label>
+              <label><input type="radio" name="q1" value="playful"> playful</label>
+            </div>
+          </div>
+          <div class="quiz-q">
+            <p>2. Would you send a short intimate reel if I asked right now?</p>
+            <div class="quiz-opts" data-q="2">
+              <label><input type="radio" name="q2" value="yes"> yes, I would</label>
+              <label><input type="radio" name="q2" value="no"> not right now</label>
+            </div>
+          </div>
+          <div class="quiz-q">
+            <p>3. Dare: send the reel preview screenshot and type "done" below when it's ready.</p>
+            <input type="text" name="q3" class="text-input small-input" placeholder="type done when done">
+          </div>
+        </div>
+
+        <button class="btn btn-primary" id="submitBonus" type="submit" disabled>Submit & unlock Exhibit C</button>
+        <p class="submit-status" id="submitStatus"></p>
+        <button class="skip-link" id="skipBonus" type="button">in a rush? peek anyway →</button>
+      </form>
+    </section>
+
+    <!-- STAGE 3 — REVEAL -->
+    <section class="stage stage-reveal" id="stage-reveal" aria-label="The reveal">
+      <p class="eyebrow">EXHIBIT C — FINAL & IRREVOCABLE</p>
+      <h2 class="doc-title small">Presenting: Us,<br>Approximately</h2>
+      <div class="reveal-frame">
+        <img src="{{ url_for('static', filename='caricature.jpeg') }}" alt="Our caricature" id="caricatureImg" onerror="this.onerror=null;this.src='';this.parentElement.classList.add('img-missing')">
+        <div class="img-missing-note">drop your caricature.jpeg into /static to see it here</div>
+      </div>
+      <p class="disclaimer">
+        <strong>ARTICLE IV — DISCLAIMER OF LIKENESS.</strong> The Artist hereby confesses, under full and voluntary
+        admission, that the above may bear only approximately 80% resemblance to the persons depicted. This deviation
+        reflects a limitation of hand, not of heart — the remaining 20% has been redirected entirely into affection,
+        where it will compound indefinitely. The Artist apologizes for your nose. Not for the rest. The rest was worth it.
+      </p>
+      <p class="signoff">with love, and mild artistic liability —<br>your resident caricaturist</p>
+    </section>
+
+  </div>
+</div>
+
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

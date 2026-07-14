@@ -1,0 +1,249 @@
+(() => {
+  const stages = {
+    sign: document.getElementById('stage-sign'),
+    contract: document.getElementById('stage-contract'),
+    bonus: document.getElementById('stage-bonus'),
+    reveal: document.getElementById('stage-reveal'),
+  };
+
+  function goTo(name) {
+    Object.values(stages).forEach(s => s.classList.remove('active'));
+    stages[name].classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // today's date in the stamp
+  const dateEl = document.getElementById('today-date');
+  if (dateEl) {
+    dateEl.textContent = new Date().toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+
+  // ---------- Signature pad ----------
+  const canvas = document.getElementById('sigCanvas');
+  const ctx = canvas.getContext('2d');
+  let drawing = false;
+  let hasSignature = false;
+  let lastX = 0, lastY = 0;
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = rect.width * ratio;
+    canvas.height = rect.height * ratio;
+    ctx.scale(ratio, ratio);
+    ctx.lineWidth = 2.4;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#211E1A';
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const point = e.touches ? e.touches[0] : e;
+    return { x: point.clientX - rect.left, y: point.clientY - rect.top };
+  }
+
+  function start(e) {
+    drawing = true;
+    const p = getPos(e);
+    lastX = p.x; lastY = p.y;
+  }
+  function move(e) {
+    if (!drawing) return;
+    e.preventDefault();
+    const p = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(lastX, lastY);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    lastX = p.x; lastY = p.y;
+    if (!hasSignature) {
+      hasSignature = true;
+      document.getElementById('submitSig').disabled = false;
+    }
+  }
+  function end() { drawing = false; }
+
+  canvas.addEventListener('mousedown', start);
+  canvas.addEventListener('mousemove', move);
+  window.addEventListener('mouseup', end);
+  canvas.addEventListener('touchstart', start, { passive: true });
+  canvas.addEventListener('touchmove', move, { passive: false });
+  canvas.addEventListener('touchend', end);
+
+  document.getElementById('clearSig').addEventListener('click', () => {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    hasSignature = false;
+    document.getElementById('submitSig').disabled = true;
+  });
+
+  let signatureDataUrl = '';
+
+  document.getElementById('submitSig').addEventListener('click', () => {
+    signatureDataUrl = canvas.toDataURL('image/png');
+    goTo('contract');
+    startTypewriter();
+  });
+
+  // ---------- Contract typewriter ----------
+  const CONTRACT_TEXT = [
+    { num: 'ARTICLE I — RECITALS', body: 'Whereas an unreasonable amount of effort, roughly six thousand rupees, and four consecutive days have been spent by the undersigned artist in pursuit of a single goal: making a certain someone smile.' },
+    { num: 'ARTICLE II — THE WORK', body: 'A caricature has been produced, depicting the artist, the signee, and the general chaos of being fond of each other. It is attached hereto as Exhibit C, pending completion of this document.' },
+    { num: 'ARTICLE III — NO CAUSE FOR ALARM', body: 'The signee is instructed, under the full authority of this contract, to not get tense, annoyed, or upset at any point during these proceedings. Mild amusement is permitted. Encouraged, even.' },
+    { num: 'ARTICLE IV — DISCLAIMER OF LIKENESS', body: 'The artist confesses that the work may bear only approximately 80% resemblance to the persons depicted. Please see the closing statement for a full and heartfelt apology regarding your nose.' },
+    { num: 'ARTICLE V — CONSIDERATION', body: 'In exchange for viewing Exhibit C, the signee agrees to complete one short formality on the next page. It will take four minutes and be worth it.' },
+  ];
+
+  let typed = false;
+  function startTypewriter() {
+    if (typed) return;
+    typed = true;
+    const container = document.getElementById('contractBody');
+    const nextBtn = document.getElementById('toBonus');
+    container.innerHTML = '';
+    let clauseIndex = 0;
+
+    function typeClause() {
+      if (clauseIndex >= CONTRACT_TEXT.length) {
+        nextBtn.style.display = 'block';
+        return;
+      }
+      const clause = CONTRACT_TEXT[clauseIndex];
+      const p = document.createElement('p');
+      const label = document.createElement('span');
+      label.className = 'clause-num';
+      label.textContent = clause.num;
+      p.appendChild(label);
+      p.appendChild(document.createElement('br'));
+      const textSpan = document.createElement('span');
+      p.appendChild(textSpan);
+      container.appendChild(p);
+
+      let i = 0;
+      const speed = 12;
+      function typeChar() {
+        if (i < clause.body.length) {
+          textSpan.textContent += clause.body[i];
+          i++;
+          setTimeout(typeChar, speed);
+        } else {
+          clauseIndex++;
+          setTimeout(typeClause, 250);
+        }
+      }
+      typeChar();
+    }
+    typeClause();
+  }
+
+  document.getElementById('toBonus').addEventListener('click', () => goTo('bonus'));
+
+  // ---------- Bonus round ----------
+  const feelingsEl = document.getElementById('feelings');
+  const wcNum = document.getElementById('wcNum');
+  const wcWrap = document.querySelector('.wordcount');
+  const MIN_WORDS = 40;
+
+  function countWords(str) {
+    const trimmed = str.trim();
+    if (!trimmed) return 0;
+    return trimmed.split(/\s+/).length;
+  }
+
+  let feelingsOk = false;
+  feelingsEl.addEventListener('input', () => {
+    const n = countWords(feelingsEl.value);
+    wcNum.textContent = n;
+    feelingsOk = n >= MIN_WORDS;
+    wcWrap.classList.toggle('ok', feelingsOk);
+    updateSubmitState();
+  });
+
+  const photosInput = document.getElementById('photos');
+  const uploadDrop = document.getElementById('uploadDrop');
+  const uploadText = document.getElementById('uploadText');
+  const thumbGrid = document.getElementById('thumbGrid');
+  const REQUIRED_PHOTOS = 5;
+  let photosOk = false;
+  let selectedFiles = [];
+
+  uploadDrop.addEventListener('click', (e) => {
+    // label already triggers input via 'for' relationship (input is inside label), no extra action needed
+  });
+
+  photosInput.addEventListener('change', () => {
+    selectedFiles = Array.from(photosInput.files).slice(0, REQUIRED_PHOTOS);
+    thumbGrid.innerHTML = '';
+    selectedFiles.forEach(file => {
+      const img = document.createElement('img');
+      img.src = URL.createObjectURL(file);
+      thumbGrid.appendChild(img);
+    });
+    photosOk = selectedFiles.length >= REQUIRED_PHOTOS;
+    uploadText.textContent = photosOk
+      ? `${selectedFiles.length} photos selected`
+      : `${selectedFiles.length}/${REQUIRED_PHOTOS} selected — choose ${REQUIRED_PHOTOS} total`;
+    uploadDrop.classList.toggle('filled', photosOk);
+    updateSubmitState();
+  });
+
+  function quizComplete() {
+    const q1 = document.querySelector('input[name="q1"]:checked');
+    const q2 = document.querySelector('input[name="q2"]:checked');
+    const q3 = document.querySelector('input[name="q3"]:checked');
+    const q4 = document.querySelector('input[name="q4"]').value.trim();
+    return !!(q1 && q2 && q3 && q4);
+  }
+
+  document.querySelectorAll('.quiz-opts input, #signerName, input[name="q4"]').forEach(el => {
+    el.addEventListener('change', updateSubmitState);
+    el.addEventListener('input', updateSubmitState);
+  });
+
+  const submitBonusBtn = document.getElementById('submitBonus');
+  function updateSubmitState() {
+    const nameOk = document.getElementById('signerName').value.trim().length > 0;
+    submitBonusBtn.disabled = !(feelingsOk && photosOk && quizComplete() && nameOk);
+  }
+
+  const submitStatus = document.getElementById('submitStatus');
+
+  document.getElementById('bonusForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    submitBonusBtn.disabled = true;
+    submitStatus.textContent = 'sending…';
+
+    const fd = new FormData();
+    fd.append('signer_name', document.getElementById('signerName').value.trim());
+    fd.append('feelings', feelingsEl.value.trim());
+    fd.append('signature', signatureDataUrl);
+
+    const quizAnswers = {
+      q1: document.querySelector('input[name="q1"]:checked')?.value || '',
+      q2: document.querySelector('input[name="q2"]:checked')?.value || '',
+      q3: document.querySelector('input[name="q3"]:checked')?.value || '',
+      q4: document.querySelector('input[name="q4"]').value.trim(),
+    };
+    fd.append('quiz_answers', JSON.stringify(quizAnswers, null, 2));
+
+    selectedFiles.forEach(file => fd.append('photos', file));
+
+    try {
+      const res = await fetch('/submit', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.ok) {
+        goTo('reveal');
+      } else {
+        submitStatus.textContent = data.error || 'Something went wrong — try again?';
+        submitBonusBtn.disabled = false;
+      }
+    } catch (err) {
+      submitStatus.textContent = 'Could not reach the server — check your connection.';
+      submitBonusBtn.disabled = false;
+    }
+  });
+
+  document.getElementById('skipBonus').addEventListener('click', () => goTo('reveal'));
+})();

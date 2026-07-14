@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+{% block title %}Bonus — Exhibit of the Heart{% endblock %}
+{% block page %}bonus{% endblock %}
+{% block content %}
+  <section aria-label="Quiz before the reveal">
+    <p class="eyebrow">EXHIBIT B — FINAL CHECKLIST</p>
+    <h2 class="doc-title small">Answer the quiz to earn the reveal</h2>
+    <p class="doc-sub">There are 10 simple questions ahead. Each answer speeds the timer by 6 minutes. After you finish, upload one photo on the next page to complete the process.</p>
+
+    <div class="unlock-info">
+      <div class="timer-card">
+        <div class="timer-label">Reveal countdown</div>
+        <div class="flip-clock" id="flipClock">
+          <div class="flip-card countdown-card">
+            <span class="flip-value" id="flipHoursValue">00</span>
+            <span class="flip-caption">hours</span>
+          </div>
+          <div class="flip-card countdown-card">
+            <span class="flip-value" id="flipMinutesValue">00</span>
+            <span class="flip-caption">minutes</span>
+          </div>
+          <div class="flip-card countdown-card">
+            <span class="flip-value" id="flipSecondsValue">00</span>
+            <span class="flip-caption">seconds</span>
+          </div>
+        </div>
+        <div class="timer-note" id="unlockCountdown">Answer more questions to bring the reveal earlier.</div>
+      </div>
+    </div>
+
+    <form id="bonusForm">
+      <div class="field-block">
+        <label class="field-label">10 quick questions</label>
+        <p class="field-note">Answer all 10 to move the reveal time up by 60 minutes. Each answer reduces the ETA by 6 minutes.</p>
+        <div class="quiz-grid">
+          <div class="quiz-item">
+            <p>1. Pick your late-night mood:</p>
+            <div class="quiz-opts">
+              <label><input type="radio" name="q1" value="mischief"> mischievous</label>
+              <label><input type="radio" name="q1" value="flirty"> flirty</label>
+              <label><input type="radio" name="q1" value="playful"> playful</label>
+            </div>
+          </div>
+
+          <div class="quiz-item">
+            <p>2. Would you rather whisper or tease?</p>
+            <div class="quiz-opts">
+              <label><input type="radio" name="q2" value="whisper"> whisper</label>
+              <label><input type="radio" name="q2" value="tease"> tease</label>
+              <label><input type="radio" name="q2" value="both"> both</label>
+            </div>
+          </div>
+
+          <div class="quiz-item">
+            <p>3. Secret note or quick text?</p>
+            <div class="quiz-opts">
+              <label><input type="radio" name="q3" value="note"> note</label>
+              <label><input type="radio" name="q3" value="text"> text</label>
+              <label><input type="radio" name="q3" value="reel"> reel</label>
+            </div>
+          </div>
+
+          <div class="quiz-item">
+            <p>4. Which feels more exciting?</p>
+            <div class="quiz-opts">
+              <label><input type="radio" name="q4" value="mystery"> mystery</label>
+              <label><input type="radio" name="q4" value="fun"> fun</label>
+              <label><input type="radio" name="q4" value="bold"> bold</label>
+            </div>
+          </div>
+
+          <div class="quiz-item">
+            <p>5. Plan ahead or go with the moment?</p>
+            <div class="quiz-opts">
+              <label><input type="radio" name="q5" value="plan"> plan ahead</label>
+              <label><input type="radio" name="q5" value="moment"> go with the moment</label>
+              <label><input type="radio" name="q5" value="mix"> a mix</label>
+            </div>
+          </div>
+
+          <div class="quiz-item">
+            <p>6. A night in or a night out?</p>
+            <div class="quiz-opts">
+              <label><input type="radio" name="q6" value="in"> night in</label>
+              <label><input type="radio" name="q6" value="out"> night out</label>
+              <label><input type="radio" name="q6" value="somewhere"> somewhere between</label>
+            </div>
+          </div>
+
+          <div class="quiz-item">
+            <p>7. Quickly send a reel when asked?</p>
+            <div class="quiz-opts">
+              <label><input type="radio" name="q7" value="yes"> yes</label>
+              <label><input type="radio" name="q7" value="no"> no</label>
+              <label><input type="radio" name="q7" value="maybe"> maybe</label>
+            </div>
+          </div>
+
+          <div class="quiz-item">
+            <p>8. Sparkly or slow?</p>
+            <div class="quiz-opts">
+              <label><input type="radio" name="q8" value="sparkly"> sparkly</label>
+              <label><input type="radio" name="q8" value="slow"> slow</label>
+              <label><input type="radio" name="q8" value="steady"> steady</label>
+            </div>
+          </div>
+
+          <div class="quiz-item">
+            <p>9. A secret smile or a loud laugh?</p>
+            <div class="quiz-opts">
+              <label><input type="radio" name="q9" value="smile"> secret smile</label>
+              <label><input type="radio" name="q9" value="laugh"> loud laugh</label>
+              <label><input type="radio" name="q9" value="both"> both</label>
+            </div>
+          </div>
+
+          <div class="quiz-item">
+            <p>10. One word for this reveal:</p>
+            <div class="quiz-opts">
+              <label><input type="radio" name="q10" value="curious"> curious</label>
+              <label><input type="radio" name="q10" value="nervous"> nervous</label>
+              <label><input type="radio" name="q10" value="excited"> excited</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="question-controls">
+        <button class="btn" id="saveAnswerBtn" type="button">Save & next</button>
+      </div>
+      <p class="answer-count" id="answerCount">Answered 0 of 10</p>
+      <button class="btn btn-primary" id="submitBonus" type="submit" disabled>Finish quiz & continue</button>
+      <p class="submit-status" id="submitStatus"></p>
+    </form>
+  </section>
+{% endblock %}

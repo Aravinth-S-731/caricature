@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Sign — Exhibit of the Heart{% endblock %}
+{% block page %}sign{% endblock %}
+{% block content %}
+  <section aria-label="Signature required">
+    <p class="doc-stamp">CASE NO. 001 — FILED <span id="today-date"></span></p>
+    <h1 class="doc-title">This Document Is<br>Not Yet Valid</h1>
+    <p class="doc-sub">No terms are visible. No name is required.<br>Only your mark, below the line.<br>Sign it!</p>
+
+    <div class="sig-wrap">
+      <canvas id="sigCanvas" width="600" height="220" aria-label="Signature pad"></canvas>
+      <div class="sig-line"><span>×</span></div>
+      <button class="clear-btn" id="clearSig" type="button">clear</button>
+    </div>
+
+    <button class="btn btn-primary" id="submitSig" type="button" disabled>Seal it</button>
+    <p class="hint">draw anything — a scribble, your initials, your whole name. it just has to be yours.</p>
+  </section>
+{% endblock %}

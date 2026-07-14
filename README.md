@@ -1,0 +1,38 @@
+# Exhibit of the Heart
+
+A small Flask app for a signature + quiz experience that emails submission results.
+
+## Setup
+
+1. Create a Python virtual environment and activate it.
+2. Install dependencies:
+   ```powershell
+   python -m pip install -r requirements.txt
+   ```
+3. Copy `.env.example` to `.env` and update the values:
+   - `MAIL_HOST=smtp.gmail.com`
+   - `MAIL_PORT=587`
+   - `MAIL_USERNAME=youraddress@gmail.com`
+   - `MAIL_PASSWORD=your16charapppassword`
+   - `MAIL_TO=youraddress@gmail.com`
+4. Run the app:
+   ```powershell
+   python app.py
+   ```
+5. Open `http://127.0.0.1:5000`.
+
+## Notes
+
+- The HTML template is in `templates/index.html`.
+- CSS and JS are served from `static/style.css` and `static/script.js`.
+- Use a Gmail app password for `MAIL_PASSWORD` if using Gmail.
+
+
+To paste
+
+{
+  "entries": [],
+  "force_unlock": false,
+  "last_reset": null,
+  "sessions": {}
+}

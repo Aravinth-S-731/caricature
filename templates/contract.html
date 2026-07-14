@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}Contract — Exhibit of the Heart{% endblock %}
+{% block page %}contract{% endblock %}
+{% block content %}
+  <section aria-label="Contract text">
+    <div class="seal" id="waxSeal" aria-hidden="true">SEALED</div>
+    <p class="eyebrow">EXHIBIT A — TERMS NOW REVEALED</p>
+    <h2 class="doc-title small">The Binding & Slightly<br>Ridiculous Agreement</h2>
+
+    <div class="contract-body" id="contractBody"><!-- typewriter fills this --></div>
+
+    <a class="btn btn-primary reveal-next" id="toBonus" href="{{ url_for('bonus') }}">I accept these terms →</a>
+  </section>
+{% endblock %}

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Control — Exhibit of the Heart</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="deskbg">
+    <div class="paper admin-paper">
+      <section class="stage active" aria-label="Admin control">
+        <p class="eyebrow">MASTER CONTROL PANEL</p>
+        <h1 class="doc-title small">Progress log & admin actions</h1>
+        <p class="doc-sub">Use this page to read submitted answers, view progress, reset the log, or force the reveal early.</p>
+
+        <div class="admin-actions">
+          <button class="btn btn-primary" id="refreshBtn" type="button">Refresh progress</button>
+          <button class="btn" id="forceUnlockBtn" type="button">Toggle force unlock</button>
+          <button class="btn btn-secondary" id="resetBtn" type="button">Reset progress</button>
+        </div>
+
+        <div class="field-block">
+          <label class="field-label">Progress JSON</label>
+          <pre id="progressJson">Loading...</pre>
+        </div>
+
+        <div class="field-block">
+          <label class="field-label">Recent entries</label>
+          <div id="entriesList" class="entries-list"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    async function loadProgress() {
+      const url = '/progress';
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('Failed to load progress');
+        const data = await res.json();
+          // update force unlock button label to reflect current state
+          try {
+            const forceUnlockBtn = document.getElementById('forceUnlockBtn');
+            forceUnlockBtn.textContent = data.force_unlock ? 'Disable force unlock' : 'Enable force unlock';
+          } catch (e) { /* ignore if button missing */ }
+        const list = document.getElementById('entriesList');
+        list.innerHTML = '';
+        if (data.entries && data.entries.length) {
+          data.entries.slice().reverse().forEach(entry => {
+            const item = document.createElement('div');
+            item.className = 'entry-card';
+            item.innerHTML = `<strong>${entry.timestamp || 'unknown time'}</strong><pre>${entry.quiz_answers || ''}</pre><p>Photos: ${entry.photos || 0}</p>`;
+            list.appendChild(item);
+          });
+        } else {
+          list.innerHTML = '<p>No progress entries yet.</p>';
+        }
+      } catch (err) {
+        document.getElementById('progressJson').textContent = 'Error loading progress.';
+        document.getElementById('entriesList').innerHTML = '<p>Could not load data.</p>';
+      }
+    }
+
+    async function postAction(path, body) {
+      try {
+        const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (!res.ok) throw new Error('Action failed');
+        await loadProgress();
+      } catch (err) {
+        alert('Action failed. Check your admin key or server status.');
+      }
+    }
+
+    const refreshBtn = document.getElementById('refreshBtn');
+    const forceUnlockBtn = document.getElementById('forceUnlockBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    refreshBtn.addEventListener('click', loadProgress);
+    resetBtn.addEventListener('click', () => {
+      if (!confirm('Reset all progress entries?')) return;
+      postAction('/admin/reset', {});
+    });
+
+    async function toggleForceUnlock() {
+      try {
+        const res = await fetch('/progress');
+        if (!res.ok) throw new Error('Could not read progress');
+        const data = await res.json();
+        const desired = !data.force_unlock;
+        await postAction('/admin/force-unlock', { enable: desired });
+      } catch (err) {
+        alert('Action failed. Check your admin key or server status.');
+      }
+    }
+
+    forceUnlockBtn.addEventListener('click', toggleForceUnlock);
+
+    loadProgress();
+  </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# Copy this file to .env locally, or set these in your host's dashboard (e.g. Render > Environment).
+# For Gmail: turn on 2-Step Verification, then create an "App Password" at
+# https://myaccount.google.com/apppasswords — use that, not your real Gmail password.
+
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=youraddress@gmail.com
+MAIL_PASSWORD=your16charapppassword
+MAIL_TO=youraddress@gmail.com

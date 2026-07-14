@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Reveal — Exhibit of the Heart{% endblock %}
+{% block page %}reveal{% endblock %}
+{% block content %}
+  <section aria-label="The reveal">
+    <p class="eyebrow">EXHIBIT C — FINAL & IRREVOCABLE</p>
+    <h2 class="doc-title small">Presenting: Us,<br>Approximately</h2>
+    <div class="reveal-frame">
+      <img src="{{ url_for('static', filename='caricature.jpeg') }}" alt="Our caricature" id="caricatureImg" onerror="this.onerror=null;this.src='';this.parentElement.classList.add('img-missing')">
+      <div class="img-missing-note">drop your caricature.jpeg into /static to see it here</div>
+    </div>
+    <p class="disclaimer">
+      <strong>ARTICLE IV — DISCLAIMER OF LIKENESS.</strong> The Artist hereby confesses, under full and voluntary
+      admission, that the above may bear only approximately 80% resemblance to the persons depicted. This deviation
+      reflects a limitation of hand, not of heart — the remaining 20% has been redirected entirely into affection,
+      where it will compound indefinitely. The Artist apologizes for your nose. Not for the rest. The rest was worth it.
+    </p>
+    <p class="signoff">with love, and mild artistic liability —<br>your resident caricaturist</p>
+  </section>
+{% endblock %}

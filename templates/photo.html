@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Photo — Exhibit of the Heart{% endblock %}
+{% block page %}photo{% endblock %}
+{% block content %}
+  <section aria-label="Photo upload">
+    <p class="eyebrow">EXHIBIT B — PHOTOGRAPHIC EVIDENCE</p>
+    <h2 class="doc-title small">One Final Step<br>Before the Reveal</h2>
+    <p class="doc-sub">Upload a single photo to complete the process. The image should be a selfie or a quiet reel preview screenshot.</p>
+
+    <form id="photoForm">
+      <div class="field-block">
+        <label class="field-label">Upload one photo</label>
+        <label class="upload-drop" id="photoDrop">
+          <input type="file" id="photoUpload" name="photo" accept="image/*" hidden>
+          <span id="photoText">tap to choose one photo</span>
+        </label>
+        <div class="thumb-grid" id="photoThumb"></div>
+      </div>
+
+      <div class="upload-progress" id="uploadProgress" aria-hidden="true" style="display:none">
+        <div class="progress-bar" id="progressBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="progress-fill" id="progressFill" style="width:0%"></div>
+        </div>
+        <div class="progress-meta">
+          <span id="progressPercent">0%</span>
+          <span id="progressEta">estimating…</span>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" id="submitPhoto" type="submit" disabled>Submit photo & continue</button>
+      <p class="submit-status" id="photoStatus"></p>
+    </form>
+  </section>
+{% endblock %}
