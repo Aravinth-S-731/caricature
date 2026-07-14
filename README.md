@@ -36,3 +36,12 @@ To paste
   "last_reset": null,
   "sessions": {}
 }
+
+
+Resolve conflict
+
+# Clear the dynamically altered track log file
+git checkout -- progress.json
+
+# Pull your latest fixed code changes safely
+git pull origin main

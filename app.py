@@ -6,6 +6,15 @@ from datetime import datetime, timedelta
 
 from flask import Flask, render_template, request, jsonify, redirect, url_for
 
+import socks
+import socket
+import os
+
+# Crucial fix for PythonAnywhere free tier web proxy restriction
+# This forces smtplib to route traffic over the required internal proxy port
+socks.set_default_proxy(socks.PROXY_TYPE_HTTP, "proxy.server", 3128)
+socket.socket = socks.socksocket
+
 
 def load_dotenv(path=".env"):
     if not os.path.exists(path):
