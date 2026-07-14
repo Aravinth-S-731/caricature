@@ -254,12 +254,14 @@ def submit():
             msg.add_attachment(data, maintype="image", subtype=subtype, filename=photo.filename or f"selfie_{i}.jpg")
 
     try:
-        with smtplib.SMTP(MAIL_HOST, MAIL_PORT) as server:
-            server.starttls()
+        # Crucial Fix: Force port 465 using SMTP_SSL for PythonAnywhere free tier
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
             server.login(MAIL_USERNAME, MAIL_PASSWORD)
             server.send_message(msg)
     except Exception as e:
         return jsonify({"ok": False, "error": f"Could not send mail: {e}"}), 500
+
+    return jsonify({"ok": True})
 
     log_progress({
         "timestamp": datetime.utcnow().isoformat() + "Z",
