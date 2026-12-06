@@ -1,20 +1,13 @@
 import json
 import os
 import smtplib
+import socket
 from email.message import EmailMessage
 from datetime import datetime, timedelta
 
 from flask import Flask, render_template, request, jsonify, redirect, url_for
 
 import socks
-import socket
-import os
-
-# Crucial fix for PythonAnywhere free tier web proxy restriction
-# This forces smtplib to route traffic over the required internal proxy port
-socks.set_default_proxy(socks.PROXY_TYPE_HTTP, "proxy.server", 3128)
-socket.socket = socks.socksocket
-
 
 def load_dotenv(path=".env"):
     if not os.path.exists(path):
@@ -33,6 +26,12 @@ def load_dotenv(path=".env"):
 
 load_dotenv()
 
+SMTP_PROXY_HOST = os.environ.get("SMTP_PROXY_HOST")
+if SMTP_PROXY_HOST:
+    SMTP_PROXY_PORT = int(os.environ.get("SMTP_PROXY_PORT", "3128"))
+    socks.set_default_proxy(socks.PROXY_TYPE_HTTP, SMTP_PROXY_HOST, SMTP_PROXY_PORT)
+    socket.socket = socks.socksocket
+
 app = Flask(__name__)
 
 # ---- Configuration (set these as environment variables on your host) ----
@@ -40,6 +39,8 @@ MAIL_HOST = os.environ.get("MAIL_HOST", "smtp.gmail.com")
 MAIL_PORT = int(os.environ.get("MAIL_PORT", "587"))
 MAIL_USERNAME = os.environ.get("MAIL_USERNAME")   # the account that SENDS the mail
 MAIL_PASSWORD = os.environ.get("MAIL_PASSWORD")   # a Gmail "app password", not your real password
+if MAIL_HOST == "smtp.gmail.com" and MAIL_PASSWORD:
+    MAIL_PASSWORD = MAIL_PASSWORD.replace(" ", "")
 MAIL_TO = os.environ.get("MAIL_TO", MAIL_USERNAME)  # your inbox — where results land
 ADMIN_KEY = os.environ.get("ADMIN_KEY", "")
 
@@ -253,13 +254,23 @@ def submit():
             subtype = (photo.mimetype.split("/")[-1] if photo.mimetype else "jpeg") or "jpeg"
             msg.add_attachment(data, maintype="image", subtype=subtype, filename=photo.filename or f"selfie_{i}.jpg")
 
+    mail_stage = "connect to the mail server"
     try:
-        # Crucial Fix: Force port 465 using SMTP_SSL for PythonAnywhere free tier
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as server:
+        if MAIL_PORT == 465:
+            server_connection = smtplib.SMTP_SSL(MAIL_HOST, MAIL_PORT, timeout=20)
+        else:
+            server_connection = smtplib.SMTP(MAIL_HOST, MAIL_PORT, timeout=20)
+
+        with server_connection as server:
+            if MAIL_PORT != 465:
+                mail_stage = "secure the connection to the mail server"
+                server.starttls()
+            mail_stage = "authenticate with the mail server"
             server.login(MAIL_USERNAME, MAIL_PASSWORD)
+            mail_stage = "send the email"
             server.send_message(msg)
     except Exception as e:
-        return jsonify({"ok": False, "error": f"Could not send mail: {e}"}), 500
+        return jsonify({"ok": False, "error": f"Could not {mail_stage}: {e}"}), 500
 
     return jsonify({"ok": True})
 

@@ -9,7 +9,10 @@ A small Flask app for a signature + quiz experience that emails submission resul
    ```powershell
    python -m pip install -r requirements.txt
    ```
-3. Copy `.env.example` to `.env` and update the values:
+3. Copy `env.example` to `.env` and update the values:
+   ```powershell
+   Copy-Item .\env.example .\.env
+   ```
    - `MAIL_HOST=smtp.gmail.com`
    - `MAIL_PORT=587`
    - `MAIL_USERNAME=youraddress@gmail.com`
@@ -25,7 +28,8 @@ A small Flask app for a signature + quiz experience that emails submission resul
 
 - The HTML template is in `templates/index.html`.
 - CSS and JS are served from `static/style.css` and `static/script.js`.
-- Use a Gmail app password for `MAIL_PASSWORD` if using Gmail.
+- Use a Gmail app password for `MAIL_PASSWORD` if using Gmail; the app removes spaces from Gmail app passwords automatically.
+- SMTP uses a direct connection by default. Set `SMTP_PROXY_HOST` and optionally `SMTP_PROXY_PORT` only when your hosting provider requires an HTTP proxy.
 
 
 To paste
